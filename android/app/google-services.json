@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "241639666461",
+    "project_id": "casapetzen-app",
+    "storage_bucket": "casapetzen-app.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:241639666461:android:7beb5426eea123f14227f4",
+        "android_client_info": {
+          "package_name": "com.raphasimonetti.casapetzen"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyABpALEd_HedHfFvG8zJKtRpkLmNBw_BPA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
