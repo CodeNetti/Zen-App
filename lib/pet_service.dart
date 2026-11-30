@@ -28,6 +28,15 @@ class PetInfo {
   final String ativo;
   final String tutorAtivo;
 
+  // Vindos do SistemaPet (podem estar vazios em pets cadastrados no app)
+  final List<String> planos; // todos os planos, ex.: [Plano Creche 2x, Reposição]
+  final String raca;
+  final String porte;
+  final String sexo;
+  final String obs; // ex.: alergia alimentar
+  final String telefoneTutor;
+  final String sistemapetId;
+
   PetInfo({
     required this.petId,
     required this.tutorId,
@@ -38,12 +47,25 @@ class PetInfo {
     required this.alimentacao,
     required this.ativo,
     required this.tutorAtivo,
+    this.planos = const [],
+    this.raca = '',
+    this.porte = '',
+    this.sexo = '',
+    this.obs = '',
+    this.telefoneTutor = '',
+    this.sistemapetId = '',
   });
 
   /// Caminho completo do documento — identifica o pet de forma única.
   String get path => '$kColTutores/$tutorId/$kColPets/$petId';
 
   bool get isAtivo => ativo == kAtivo && tutorAtivo == kAtivo;
+
+  /// Pets com plano aparecem automaticamente na chamada do dia.
+  bool get temPlano => plano.isNotEmpty || planos.isNotEmpty;
+
+  /// Texto do plano para exibir ("Plano Creche 2x Semana + Reposição Creche").
+  String get planoTexto => planos.isNotEmpty ? planos.join(' + ') : plano;
 
   String get nomeNormalizado => normalizar(nomePet);
   String get tutorNormalizado => normalizar(nomeTutor);
@@ -87,6 +109,15 @@ class PetService {
         alimentacao: (d['alimentacao'] ?? '').toString(),
         ativo: (d['Ativo'] ?? kAtivo).toString(),
         tutorAtivo: (tutor['Ativo'] ?? kAtivo).toString(),
+        planos: (d['planos'] is List)
+            ? (d['planos'] as List).map((e) => e.toString()).toList()
+            : const [],
+        raca: (d['raca'] ?? '').toString(),
+        porte: (d['porte'] ?? '').toString(),
+        sexo: (d['sexo'] ?? '').toString(),
+        obs: (d['obs'] ?? '').toString(),
+        telefoneTutor: (tutor['telefone'] ?? '').toString(),
+        sistemapetId: (d['sistemapet_id'] ?? '').toString(),
       );
       pets.add(pet);
       if (pet.ativo == kAtivo) {
@@ -165,9 +196,12 @@ class PetService {
     required String plano,
     required String alimentacao,
     required String ativo,
+    bool planoMudou = false,
   }) async {
     await _db.doc(petPath).update({
       'plano': plano,
+      // Plano trocado no app substitui a lista que veio do SistemaPet.
+      if (planoMudou) 'planos': plano.isEmpty ? <String>[] : [plano],
       'alimentacao': alimentacao,
       'Ativo': ativo,
     });

@@ -38,7 +38,18 @@ const kInativo = '2';
 // Opções de seleção
 // ─────────────────────────────────────────
 
-const kPlanos = ['Daycare', 'Creche', 'Hotel', 'Adaptação'];
+/// Planos do SistemaPet (a importação usa estes mesmos nomes).
+/// Pets com plano aparecem automaticamente na chamada do dia.
+const kPlanos = [
+  'Plano Creche 1x Semana',
+  'Plano Creche 1x Semana (FLEX)',
+  'Plano Creche 2x Semana',
+  'Plano Creche 3x Semana',
+  'Plano Creche 4x Semana',
+  'Plano Creche 5x Semana',
+  'Plano 2x Sky',
+  'Reposição Creche',
+];
 
 const kAlimentacaoOpcoes = {
   '1': 'Almoça',

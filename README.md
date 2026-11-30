@@ -49,6 +49,24 @@ O login agora usa **Firebase Authentication**. A coleção antiga `Login` (com s
 4. **Publicar as regras**: cole `firestore.rules` em Firestore → Regras, ou rode `firebase deploy --only firestore:rules`.
 5. Depois de migrar todo mundo, **apague a coleção `Login`**.
 
+## Importar do SistemaPet
+
+O SistemaPet não tem API. A base vem das exportações **animais.xls** e **clientes.xls**, salvas em `docs/`. Essa pasta está no `.gitignore` porque os arquivos têm dados pessoais.
+
+```bash
+cd tools/importar_sistemapet
+npm install                 # só na primeira vez
+npm run offline             # lê as planilhas e mostra o relatório (não precisa de chave)
+npm run previa              # compara com o app e mostra o que mudaria
+npm run gravar              # grava (pede confirmação)
+```
+
+- **Chave de serviço:** Firebase Console → Configurações do projeto → Contas de serviço → *Gerar nova chave privada*. Salve como `tools/importar_sistemapet/chave-servico.json`. Ela está no `.gitignore`; **nunca commite**.
+- O vínculo é pelo código do SistemaPet (`sistemapet_id`). Rodar de novo **atualiza** em vez de duplicar. Cadastros feitos à mão no app são vinculados pelo nome.
+- Do cliente entram só **nome, telefone e e-mail**. CPF, RG e endereço ficam de fora.
+- A importação nunca sobrescreve foto, alimentação nem o "ativo" de quem já existe, e nunca apaga nada.
+- O SistemaPet é a fonte dos **planos**. Pets com plano aparecem na chamada do dia; os demais entram pela busca ou pelo microfone.
+
 ## Desenvolvimento
 
 ```bash

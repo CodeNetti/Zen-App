@@ -268,6 +268,7 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
         plano: _plano,
         alimentacao: _alimentacao,
         ativo: _ativo ? kAtivo : kInativo,
+        planoMudou: _plano != widget.pet.plano,
       );
       _alterou = true;
       if (mounted) mostrarSnack(context, 'Atualizado com sucesso!');
@@ -329,6 +330,48 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
                     valor: r.tutorAtivo == kAtivo
                         ? r.nomeTutor
                         : '${r.nomeTutor} (inativo)'),
+                if (r.telefoneTutor.isNotEmpty) ...[
+                  const Divider(height: 24),
+                  _InfoRow(
+                      icon: Icons.phone,
+                      cor: kAzul,
+                      label: 'Telefone do tutor',
+                      valor: r.telefoneTutor),
+                ],
+                if ([r.raca, r.porte, r.sexo].any((s) => s.isNotEmpty)) ...[
+                  const Divider(height: 24),
+                  _InfoRow(
+                      icon: Icons.info_outline,
+                      cor: Colors.black45,
+                      label: 'Raça · Porte · Sexo',
+                      valor: [r.raca, r.porte, r.sexo]
+                          .where((s) => s.isNotEmpty)
+                          .join(' · ')),
+                ],
+                if (r.obs.isNotEmpty) ...[
+                  const Divider(height: 24),
+                  _InfoRow(
+                      icon: Icons.warning_amber_rounded,
+                      cor: kVermelho,
+                      label: 'Observação',
+                      valor: r.obs),
+                ],
+                if (r.planos.length > 1) ...[
+                  const Divider(height: 24),
+                  _InfoRow(
+                      icon: Icons.event_repeat,
+                      cor: kOrange,
+                      label: 'Planos no SistemaPet',
+                      valor: r.planoTexto),
+                ],
+                if (r.sistemapetId.isNotEmpty) ...[
+                  const Divider(height: 24),
+                  _InfoRow(
+                      icon: Icons.sync,
+                      cor: Colors.black38,
+                      label: 'Código no SistemaPet',
+                      valor: r.sistemapetId),
+                ],
               ]),
 
               const SizedBox(height: 20),
@@ -345,7 +388,13 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
                   label: 'Plano',
                   semValorMsg: 'Nenhum plano definido',
                   valor: _plano.isNotEmpty ? _plano : null,
-                  opcoes: [for (final p in kPlanos) (p, p)],
+                  opcoes: [
+                    for (final p in kPlanos) (p, p),
+                    // Plano antigo/fora da lista continua aparecendo.
+                    if (_plano.isNotEmpty && !kPlanos.contains(_plano))
+                      (_plano, _plano),
+                    ('', 'Sem plano (sai da chamada)'),
+                  ],
                   onChanged: (v) => setState(() => _plano = v),
                 ),
                 const Divider(height: 24),

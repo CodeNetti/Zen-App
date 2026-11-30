@@ -111,6 +111,11 @@ class _ChamadaPageState extends State<ChamadaPage> {
     }
   }
 
+  /// Quem entra na chamada: pets com plano + quem já teve entrada hoje
+  /// (ex.: avulso que chegou pela busca ou pelo microfone).
+  List<PetInfo> _petsDoDia(Map<String, Estadia> mapa) =>
+      _pets.where((p) => p.temPlano || mapa.containsKey(p.path)).toList();
+
   SituacaoPet _situacao(PetInfo pet) =>
       _estadias.value[pet.path]?.situacao ?? SituacaoPet.aguardando;
 
@@ -353,9 +358,18 @@ class _ChamadaPageState extends State<ChamadaPage> {
                               style: const TextStyle(
                                   fontSize: 14, color: Colors.black54)),
                           if (pet.plano.isNotEmpty)
-                            Text('Plano: ${pet.plano}',
+                            Text('Plano: ${pet.planoTexto}',
                                 style: const TextStyle(
                                     fontSize: 13, color: Colors.black45)),
+                          if (pet.obs.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Text('⚠ ${pet.obs}',
+                                  style: const TextStyle(
+                                      fontSize: 13,
+                                      color: kVermelho,
+                                      fontWeight: FontWeight.w600)),
+                            ),
                         ],
                       ),
                     ),
@@ -438,8 +452,8 @@ class _ChamadaPageState extends State<ChamadaPage> {
     String ref(Estadia? e, String r) =>
         kStatusAlimentacaoOpcoes[e?.refeicoes[r]] ?? '';
     final linhas = <String>[
-      'data;pet;tutor;plano;situacao;entrada;saida;almoco;janta;registrado_por',
-      for (final p in _pets)
+      'data;cod_sistemapet;pet;tutor;plano;situacao;entrada;saida;almoco;janta;registrado_por',
+      for (final p in _petsDoDia(mapa))
         () {
           final e = mapa[p.path];
           final sit = switch (e?.situacao) {
@@ -449,9 +463,10 @@ class _ChamadaPageState extends State<ChamadaPage> {
           };
           return [
             formatarData(DateTime.parse(_hoje)),
+            p.sistemapetId,
             p.nomePet,
             p.nomeTutor,
-            p.plano,
+            p.planoTexto,
             sit,
             e == null ? '' : formatarHora(e.entrada),
             e?.saida == null ? '' : formatarHora(e!.saida),
@@ -543,12 +558,15 @@ class _ChamadaPageState extends State<ChamadaPage> {
       );
     }
 
-    final aguardando = _pets.where((p) => _situacao(p) == SituacaoPet.aguardando).length;
-    final presentes = _pets.where((p) => _situacao(p) == SituacaoPet.presente).length;
-    final sairam = _pets.where((p) => _situacao(p) == SituacaoPet.saiu).length;
+    final doDia = _petsDoDia(mapa);
+    final aguardando = doDia.where((p) => _situacao(p) == SituacaoPet.aguardando).length;
+    final presentes = doDia.where((p) => _situacao(p) == SituacaoPet.presente).length;
+    final sairam = doDia.where((p) => _situacao(p) == SituacaoPet.saiu).length;
 
+    // Sem busca: só os pets do dia (com plano). Buscando: todos os ativos,
+    // para dar entrada em quem veio sem plano (avulso).
     final termo = normalizar(_busca.text);
-    final lista = _pets.where((p) {
+    final lista = (termo.isEmpty ? doDia : _pets).where((p) {
       final s = _situacao(p);
       final passaFiltro = switch (_filtro) {
         _Filtro.todos => true,
@@ -570,8 +588,8 @@ class _ChamadaPageState extends State<ChamadaPage> {
           child: Column(children: [
             Row(children: [
               _Contador(
-                  rotulo: 'Todos',
-                  valor: _pets.length,
+                  rotulo: 'Do dia',
+                  valor: doDia.length,
                   cor: Colors.black54,
                   ativo: _filtro == _Filtro.todos,
                   onTap: () => setState(() => _filtro = _Filtro.todos)),
@@ -688,6 +706,17 @@ class _CardChamada extends StatelessWidget {
                           fontSize: 18, fontWeight: FontWeight.w700)),
                   Text(pet.nomeTutor,
                       style: const TextStyle(fontSize: 13, color: Colors.black54)),
+                  if (pet.obs.isNotEmpty)
+                    const Row(children: [
+                      Icon(Icons.warning_amber_rounded,
+                          size: 14, color: kVermelho),
+                      SizedBox(width: 3),
+                      Text('Ver observação',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: kVermelho,
+                              fontWeight: FontWeight.w600)),
+                    ]),
                   if (estadia != null && refeicoesDoPet(pet.alimentacao).isNotEmpty)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),

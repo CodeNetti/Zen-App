@@ -1,0 +1,15 @@
+{
+  "name": "importar-sistemapet",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Importa tutores e pets exportados do SistemaPet para o Firestore do CasaPetZen",
+  "main": "importar.js",
+  "scripts": {
+    "previa": "node importar.js",
+    "offline": "node importar.js --offline",
+    "gravar": "node importar.js --gravar"
+  },
+  "dependencies": {
+    "firebase-admin": "^12.7.0"
+  }
+}

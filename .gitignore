@@ -47,3 +47,17 @@ app.*.map.json
 # Firebase CLI
 .firebase/
 firebase-debug.log
+
+# Exportações do SistemaPet (dados pessoais de clientes) — nunca versionar
+docs/*.xls
+docs/*.xlsx
+docs/*.csv
+
+# Importador do SistemaPet
+tools/importar_sistemapet/node_modules/
+# Chave de serviço do Firebase — NUNCA versionar
+tools/importar_sistemapet/chave-servico.json
+*-firebase-adminsdk-*.json
+
+# Chaves locais — NUNCA versionar
+Key/
