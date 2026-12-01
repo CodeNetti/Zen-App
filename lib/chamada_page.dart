@@ -303,7 +303,7 @@ class _ChamadaPageState extends State<ChamadaPage> {
                 _FotoPet(url: p.foto, tamanho: 44),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text('${p.nomePet}\nTutor: ${p.nomeTutor}',
+                  child: Text('${p.nomePet}\nTutor: ${p.tutoresTexto}',
                       style: const TextStyle(fontSize: 15)),
                 ),
               ]),
@@ -354,7 +354,7 @@ class _ChamadaPageState extends State<ChamadaPage> {
                           Text(pet.nomePet,
                               style: const TextStyle(
                                   fontSize: 22, fontWeight: FontWeight.bold)),
-                          Text('Tutor: ${pet.nomeTutor}',
+                          Text('Tutor: ${pet.tutoresTexto}',
                               style: const TextStyle(
                                   fontSize: 14, color: Colors.black54)),
                           if (pet.plano.isNotEmpty)
@@ -465,7 +465,7 @@ class _ChamadaPageState extends State<ChamadaPage> {
             formatarData(DateTime.parse(_hoje)),
             p.sistemapetId,
             p.nomePet,
-            p.nomeTutor,
+            p.tutoresTexto,
             p.planoTexto,
             sit,
             e == null ? '' : formatarHora(e.entrada),
@@ -704,7 +704,7 @@ class _CardChamada extends StatelessWidget {
                   Text(pet.nomePet,
                       style: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.w700)),
-                  Text(pet.nomeTutor,
+                  Text(pet.tutoresTexto,
                       style: const TextStyle(fontSize: 13, color: Colors.black54)),
                   if (pet.obs.isNotEmpty)
                     const Row(children: [

@@ -1,0 +1,12 @@
+{
+  "_como_usar": "Cada grupo junta códigos do SistemaPet (CdAnimal) que são o MESMO cachorro — ex.: casal que cadastrou o pet duas vezes, um em cada nome. O primeiro código vira o registro do app; os outros tutores aparecem junto ('Fulana e Ciclano'). O importador sugere novos casos no relatório.",
+  "grupos": [
+    { "pet": "Carmel", "codigos": ["405043", "405045"], "motivo": "casal: mesmo endereço, mesma raça, cor e nascimento" },
+    { "pet": "Marola", "codigos": ["405038", "405039"], "motivo": "mesmo endereço; nascimento difere só no ano (12/04)" },
+    { "pet": "Gael", "codigos": ["414088", "414068", "405068"], "motivo": "família Watari, mesmo endereço; cadastrado 3 vezes" },
+    { "pet": "Noah", "codigos": ["414087", "414067", "405070"], "motivo": "família Watari, mesmo endereço; cadastrado 3 vezes" },
+    { "pet": "Paçoca", "codigos": ["405002", "405003"], "motivo": "duplicado no mesmo tutor" },
+    { "pet": "Zeus", "codigos": ["405092", "405093"], "motivo": "duplicado no mesmo tutor (mesmo nascimento)" },
+    { "pet": "Lina", "codigos": ["412636", "412638"], "motivo": "duplicado no mesmo tutor (dados idênticos)" }
+  ]
+}

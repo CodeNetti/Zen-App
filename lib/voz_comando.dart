@@ -106,14 +106,12 @@ List<PetInfo> encontrarPets(String falaNormalizada, List<PetInfo> pets) {
   if (pontos.isEmpty) return [];
 
   // Desempate pelo tutor citado na fala.
+  // Pet com mais de um tutor (casal) aceita o nome de qualquer um.
   for (final pet in pontos.keys.toList()) {
-    final tutor = pet.tutorNormalizado;
-    if (tutor.isEmpty) continue;
-    final primeiroNome = tutor.split(' ').first;
-    if (frase.contains(' $tutor ') ||
-        _melhorSimilaridade(primeiroNome, palavras) >= 0.8) {
-      pontos[pet] = pontos[pet]! + 0.2;
-    }
+    final citado = pet.tutoresNormalizados.any((tutor) =>
+        frase.contains(' $tutor ') ||
+        _melhorSimilaridade(tutor.split(' ').first, palavras) >= 0.8);
+    if (citado) pontos[pet] = pontos[pet]! + 0.2;
   }
 
   final melhor = pontos.values.reduce(max);

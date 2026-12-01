@@ -191,7 +191,9 @@ class _BuscaPageState extends State<BuscaPage> {
     // Por tutor: tutores cujo nome bate, ou que têm algum pet que bate.
     final petsPorTutor = <String, List<PetInfo>>{};
     for (final p in pets) {
-      petsPorTutor.putIfAbsent(p.tutorId, () => []).add(p);
+      for (final id in [p.tutorId, ...p.outrosTutores.map((o) => o.tutorId)]) {
+        petsPorTutor.putIfAbsent(id, () => []).add(p);
+      }
     }
     final tutores = _tutores
         .where((t) => _mostrarInativos || t.isAtivo)
@@ -218,7 +220,7 @@ class _BuscaPageState extends State<BuscaPage> {
           final petsDoTutor = normalizar(t.nome).contains(termo)
               ? _pets
                   .where((p) =>
-                      p.tutorId == t.id && (_mostrarInativos || p.isAtivo))
+                      p.pertenceA(t.id) && (_mostrarInativos || p.isAtivo))
                   .toList()
               : petsPorTutor[t.id] ?? [];
           return _TutorCard(
@@ -326,17 +328,19 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
                 _InfoRow(
                     icon: Icons.person,
                     cor: kOrange,
-                    label: 'Tutor',
+                    label: r.outrosTutores.isEmpty ? 'Tutor' : 'Tutores',
                     valor: r.tutorAtivo == kAtivo
-                        ? r.nomeTutor
-                        : '${r.nomeTutor} (inativo)'),
-                if (r.telefoneTutor.isNotEmpty) ...[
+                        ? r.tutoresTexto
+                        : '${r.tutoresTexto} (inativo)'),
+                if (r.telefones.isNotEmpty) ...[
                   const Divider(height: 24),
                   _InfoRow(
                       icon: Icons.phone,
                       cor: kAzul,
-                      label: 'Telefone do tutor',
-                      valor: r.telefoneTutor),
+                      label: r.telefones.length > 1
+                          ? 'Telefones dos tutores'
+                          : 'Telefone do tutor',
+                      valor: r.telefones.join('  ·  ')),
                 ],
                 if ([r.raca, r.porte, r.sexo].any((s) => s.isNotEmpty)) ...[
                   const Divider(height: 24),
@@ -644,7 +648,7 @@ class _PetCard extends StatelessWidget {
                         size: 13, color: Colors.black38),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(r.nomeTutor,
+                      child: Text(r.tutoresTexto,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                               fontSize: 13, color: Colors.black54)),

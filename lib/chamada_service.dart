@@ -130,7 +130,7 @@ class ChamadaService {
           'petId': pet.petId,
           'tutorId': pet.tutorId,
           'nomePet': pet.nomePet,
-          'nomeTutor': pet.nomeTutor,
+          'nomeTutor': pet.tutoresTexto,
           'foto': pet.foto,
           'plano': pet.plano,
           'alimentacao': pet.alimentacao,

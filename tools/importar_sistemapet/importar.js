@@ -21,6 +21,10 @@
  *  - Do cliente só entram nome, telefone e e-mail (CPF, RG e endereço ficam fora).
  *  - Nunca sobrescreve foto, alimentação nem o "Ativo" de quem já existe.
  *  - Nada é apagado: pets que sumiram do SistemaPet só aparecem no relatório.
+ *  - mesmo_pet.json junta cadastros que são o MESMO cachorro (ex.: casal que
+ *    cadastrou o pet duas vezes). O primeiro código fica como registro do app,
+ *    com os outros tutores em outros_tutores; os demais ficam inativos, com
+ *    mesclado_em apontando para ele. O relatório sugere novos casos.
  */
 
 const fs = require('fs');
@@ -38,6 +42,7 @@ const flag = (nome) => args.includes(`--${nome}`);
 
 const ARQ_ANIMAIS = opt('animais', path.join(__dirname, '../../docs/animais.xls'));
 const ARQ_CLIENTES = opt('clientes', path.join(__dirname, '../../docs/clientes.xls'));
+const ARQ_MESMO_PET = opt('mesmo-pet', path.join(__dirname, 'mesmo_pet.json'));
 /** Chave: --chave, ou chave-servico.json aqui, ou o *adminsdk*.json em Key/. */
 function acharChave() {
   const local = path.join(__dirname, 'chave-servico.json');
@@ -133,7 +138,8 @@ function montarDados() {
   const clientePorCd = new Map(clientes.map((c) => [c.CdCliente, c]));
 
   const tutores = new Map(); // CdCliente → tutor
-  const pets = [];
+  let pets = [];
+  const extras = new Map(); // CdAnimal → dados usados só para achar duplicados
 
   for (const a of animais) {
     if (normalizar(a.Cliente) === 'sistemapet') continue; // cadastro de teste do sistema
@@ -151,6 +157,13 @@ function montarDados() {
     }
 
     const planos = separarPlanos(a.Planos);
+    const cli = clientePorCd.get(cdCli);
+    extras.set(a.CdAnimal, {
+      nascimento: a.Nascimento || '',
+      raca: normalizar(a.Raca),
+      endereco: cli ? normalizar(`${cli.Endereco} ${cli.Numero}`) : '',
+      telefone: (cli?.Telefone || '').replace(/\D/g, '').slice(-8),
+    });
     pets.push({
       sistemapet_id: a.CdAnimal,
       tutor_sistemapet_id: cdCli,
@@ -165,17 +178,63 @@ function montarDados() {
     });
   }
 
-  // Duplicados vindos do SistemaPet (mesmo nome no mesmo tutor).
-  const vistos = new Map();
-  for (const p of pets) {
-    const k = `${p.tutor_sistemapet_id}|${normalizar(p.nome_pet)}`;
-    if (vistos.has(k)) {
-      avisos.push(
-        `Pet duplicado no SistemaPet: "${p.nome_pet}" de ${tutores.get(p.tutor_sistemapet_id).nome} ` +
-          `(códigos ${vistos.get(k)} e ${p.sistemapet_id}) — os dois serão importados; corrija no SistemaPet.`
-      );
-    } else vistos.set(k, p.sistemapet_id);
+  // Mesmo cachorro cadastrado mais de uma vez (mesmo_pet.json).
+  const mesclados = []; // { sistemapet_id, principal, nome_pet }
+  const porCd = new Map(pets.map((p) => [p.sistemapet_id, p]));
+  const usados = new Set();
+  for (const g of lerGruposMesmoPet()) {
+    const codigos = (g.codigos || []).map(String);
+    const faltam = codigos.filter((c) => !porCd.has(c));
+    if (faltam.length) avisos.push(`mesmo_pet.json: ${faltam.join(', ')} ("${g.pet}") não está na exportação.`);
+    const membros = codigos.filter((c) => porCd.has(c) && !usados.has(c)).map((c) => porCd.get(c));
+    if (membros.length < 2) continue;
+    membros.forEach((m) => usados.add(m.sistemapet_id));
+
+    const [principal, ...resto] = membros;
+    principal.sistemapet_ids = membros.map((m) => m.sistemapet_id);
+    principal.outros_tutores_sp = [...new Set(resto.map((r) => r.tutor_sistemapet_id))].filter(
+      (t) => t !== principal.tutor_sistemapet_id
+    );
+    const todos = [...new Set(membros.flatMap((m) => m.planos))];
+    principal.planos = todos;
+    principal.plano = separarPlanos(todos.join('|')).principal;
+    principal.obs = [...new Set(membros.map((m) => m.obs.trim()).filter(Boolean))].join(' / ');
+    for (const r of resto) {
+      mesclados.push({ sistemapet_id: r.sistemapet_id, principal: principal.sistemapet_id, nome_pet: r.nome_pet });
+    }
   }
+  const idsMesclados = new Set(mesclados.map((m) => m.sistemapet_id));
+  pets = pets.filter((p) => !idsMesclados.has(p.sistemapet_id));
+
+  // Sugestões: mesmo nome e algum sinal forte de ser o mesmo cachorro.
+  const porNome = new Map();
+  for (const p of pets) {
+    const k = normalizar(p.nome_pet).split(' ')[0];
+    if (!porNome.has(k)) porNome.set(k, []);
+    porNome.get(k).push(p);
+  }
+  const nomeTutor = (p) => tutores.get(p.tutor_sistemapet_id).nome;
+  for (const lista of porNome.values()) {
+    for (let i = 0; i < lista.length; i++) {
+      for (let j = i + 1; j < lista.length; j++) {
+        const a = lista[i], b = lista[j];
+        const ea = extras.get(a.sistemapet_id), eb = extras.get(b.sistemapet_id);
+        const sinais = [];
+        if (a.tutor_sistemapet_id === b.tutor_sistemapet_id) sinais.push('mesmo tutor');
+        else {
+          if (ea.endereco && ea.endereco === eb.endereco) sinais.push('mesmo endereço');
+          if (ea.telefone && ea.telefone === eb.telefone) sinais.push('mesmo telefone');
+        }
+        if (ea.nascimento && ea.nascimento === eb.nascimento && ea.raca === eb.raca) sinais.push('mesma raça e nascimento');
+        if (!sinais.length) continue;
+        avisos.push(
+          `Possível mesmo pet: "${a.nome_pet}" (${a.sistemapet_id}, ${nomeTutor(a)}) e "${b.nome_pet}" ` +
+            `(${b.sistemapet_id}, ${nomeTutor(b)}) — ${sinais.join(', ')}. Se for, adicione em mesmo_pet.json.`
+        );
+      }
+    }
+  }
+
   const nomesTutor = new Map();
   for (const t of tutores.values()) {
     const k = normalizar(t.nome);
@@ -184,13 +243,19 @@ function montarDados() {
     } else nomesTutor.set(k, t.sistemapet_id);
   }
 
-  return { tutores, pets, avisos };
+  return { tutores, pets, mesclados, avisos };
+}
+
+function lerGruposMesmoPet() {
+  if (!fs.existsSync(ARQ_MESMO_PET)) return [];
+  return JSON.parse(fs.readFileSync(ARQ_MESMO_PET, 'utf8')).grupos || [];
 }
 
 // ───────────────────────── comparação com o Firestore ─────────────────────────
 
 const CAMPOS_TUTOR = ['nome', 'telefone', 'email'];
-const CAMPOS_PET = ['nome_pet', 'raca', 'sexo', 'porte', 'castrado', 'obs', 'plano', 'planos'];
+const CAMPOS_PET = ['nome_pet', 'raca', 'sexo', 'porte', 'castrado', 'obs', 'plano', 'planos',
+  'outros_tutores', 'sistemapet_ids'];
 
 const igual = (a, b) => JSON.stringify(a ?? '') === JSON.stringify(b ?? '');
 
@@ -223,7 +288,7 @@ async function planejar(db, dados) {
 
   const ops = []; // { tipo, ref, dados, merge }
   const resumo = { tutoresNovos: 0, tutoresVinculados: 0, tutoresAtualizados: 0,
-    petsNovos: 0, petsVinculados: 0, petsAtualizados: 0, semMudanca: 0 };
+    petsNovos: 0, petsVinculados: 0, petsAtualizados: 0, petsJuntados: 0, semMudanca: 0 };
   const detalhes = [];
   const agora = new Date();
   const tutorRefPorSp = new Map();
@@ -256,11 +321,18 @@ async function planejar(db, dados) {
   }
 
   const vistosSp = new Set();
+  const petRefPorSp = new Map();
   for (const p of dados.pets) {
     vistosSp.add(p.sistemapet_id);
     const tutorRef = tutorRefPorSp.get(p.tutor_sistemapet_id);
     const existentes = petsPorTutor.get(tutorRef.id) || [];
-    const { tutor_sistemapet_id, ...campos } = p;
+    const { tutor_sistemapet_id, outros_tutores_sp, ...campos } = p;
+    if (outros_tutores_sp) {
+      campos.outros_tutores = outros_tutores_sp.map((sp) => {
+        const t = dados.tutores.get(sp);
+        return { tutorId: tutorRefPorSp.get(sp).id, nome: t.nome, telefone: t.telefone };
+      });
+    }
 
     let doc = existentes.find((d) => String(d.data().sistemapet_id || '') === p.sistemapet_id);
     if (!doc) {
@@ -275,6 +347,12 @@ async function planejar(db, dados) {
       }
     }
     if (doc) {
+      petRefPorSp.set(p.sistemapet_id, doc.ref);
+      // Saiu do mesmo_pet.json: volta a ter um tutor só.
+      if (!outros_tutores_sp && (doc.data().outros_tutores || []).length) {
+        campos.outros_tutores = [];
+        campos.sistemapet_ids = [p.sistemapet_id];
+      }
       const dif = diferencas(doc.data(), campos, CAMPOS_PET);
       if (dif.length) {
         resumo.petsAtualizados++;
@@ -293,13 +371,41 @@ async function planejar(db, dados) {
       // Mantém foto, alimentação e Ativo de quem já existia.
       ops.push({ ref: doc.ref, dados: { ...campos, sistemapet_atualizadoEm: agora }, merge: true });
       existentes.splice(existentes.indexOf(doc), 1);
+      petRefPorSp.set(p.sistemapet_id, doc.ref);
       continue;
     }
 
     resumo.petsNovos++;
+    const novoRef = tutorRef.collection('Pets').doc(`sp_${p.sistemapet_id}`);
+    petRefPorSp.set(p.sistemapet_id, novoRef);
     ops.push({
-      ref: tutorRef.collection('Pets').doc(`sp_${p.sistemapet_id}`),
+      ref: novoRef,
       dados: { ...campos, foto: '', alimentacao: '', Ativo: '1', origem: 'sistemapet', sistemapet_atualizadoEm: agora },
+      merge: true,
+    });
+  }
+
+  // Cadastros repetidos do mesmo cachorro: ficam inativos e apontam para o
+  // registro principal (o app esconde e não aparecem na chamada).
+  const docPorSp = new Map();
+  for (const lista of petsPorTutor.values()) {
+    for (const d of lista) if (d.data().sistemapet_id) docPorSp.set(String(d.data().sistemapet_id), d);
+  }
+  for (const m of dados.mesclados || []) {
+    vistosSp.add(m.sistemapet_id);
+    const doc = docPorSp.get(m.sistemapet_id);
+    const principalRef = petRefPorSp.get(m.principal);
+    if (!doc || !principalRef) continue;
+    const d = doc.data();
+    if (d.mesclado_em === principalRef.path && d.Ativo === '2' && !(d.planos || []).length) {
+      resumo.semMudanca++;
+      continue;
+    }
+    resumo.petsJuntados++;
+    detalhes.push(`+ pet ${m.nome_pet} (${m.sistemapet_id}): juntado com o código ${m.principal}`);
+    ops.push({
+      ref: doc.ref,
+      dados: { Ativo: '2', plano: '', planos: [], mesclado_em: principalRef.path, sistemapet_atualizadoEm: agora },
       merge: true,
     });
   }
@@ -335,6 +441,7 @@ async function main() {
   const comPlano = dados.pets.filter((p) => p.plano).length;
   console.log('\n📄 Planilhas do SistemaPet');
   console.log(`   ${dados.tutores.size} tutores · ${dados.pets.length} pets · ${comPlano} com plano (aparecem na chamada)`);
+  if (dados.mesclados.length) console.log(`   ${dados.mesclados.length} cadastro(s) repetido(s) juntados pelo mesmo_pet.json`);
 
   const planos = {};
   dados.pets.forEach((p) => p.planos.forEach((pl) => (planos[pl] = (planos[pl] || 0) + 1)));
@@ -367,7 +474,7 @@ async function main() {
   const r = plano.resumo;
   console.log('\n🔎 Comparação com o app');
   console.log(`   Tutores: ${r.tutoresNovos} novos · ${r.tutoresVinculados} vinculados a cadastros existentes · ${r.tutoresAtualizados} atualizados`);
-  console.log(`   Pets:    ${r.petsNovos} novos · ${r.petsVinculados} vinculados a cadastros existentes · ${r.petsAtualizados} atualizados`);
+  console.log(`   Pets:    ${r.petsNovos} novos · ${r.petsVinculados} vinculados a cadastros existentes · ${r.petsAtualizados} atualizados · ${r.petsJuntados} juntados (mesmo cachorro)`);
   console.log(`   Sem mudança: ${r.semMudanca}`);
   if (plano.detalhes.length) {
     console.log('\n   Detalhes:');

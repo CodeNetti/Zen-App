@@ -23,7 +23,9 @@ Toda ação mostra **DESFAZER** por alguns segundos. O admin pode copiar a chama
 ```
 Usuarios/{uid}          Nome, Nivel ("1" admin | "2" funcionário), Ativo ("1" | "2")
 Tutores/{id}            nome, Ativo
-  Pets/{id}             nome_pet, foto (URL Cloudinary), plano, alimentacao (1-4), Ativo
+  Pets/{id}             nome_pet, foto (URL Cloudinary), plano, alimentacao (1-4), Ativo,
+                        outros_tutores [{tutorId, nome, telefone}] (mesmo pet de um casal),
+                        mesclado_em (cadastro repetido que foi juntado a outro; fica oculto)
 Estadias/{data}_{tutorId}_{petId}
                         data (2026-11-25), petPath, nomePet, nomeTutor, plano, alimentacao,
                         status (presente | saiu), entrada, saida,
@@ -65,6 +67,7 @@ npm run gravar              # grava (pede confirmação)
 - O vínculo é pelo código do SistemaPet (`sistemapet_id`). Rodar de novo **atualiza** em vez de duplicar. Cadastros feitos à mão no app são vinculados pelo nome.
 - Do cliente entram só **nome, telefone e e-mail**. CPF, RG e endereço ficam de fora.
 - A importação nunca sobrescreve foto, alimentação nem o "ativo" de quem já existe, e nunca apaga nada.
+- **Mesmo cachorro cadastrado duas vezes** (ex.: um casal, cada um com o pet no seu nome): liste os códigos (CdAnimal) em `tools/importar_sistemapet/mesmo_pet.json`. O primeiro código vira o registro do app e mostra os dois tutores ("Ana e Rodrigo"). Os outros ficam ocultos. O relatório **sugere** novos casos: mesmo nome com mesmo tutor, mesmo endereço, mesmo telefone ou mesma raça e nascimento.
 - O SistemaPet é a fonte dos **planos**. Pets com plano aparecem na chamada do dia; os demais entram pela busca ou pelo microfone.
 
 ## Desenvolvimento

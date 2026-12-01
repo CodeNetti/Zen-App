@@ -17,6 +17,15 @@ class TutorInfo {
   bool get isAtivo => ativo == kAtivo;
 }
 
+/// Outro tutor do mesmo pet (ex.: o casal cadastrado separado no SistemaPet).
+class TutorExtra {
+  final String tutorId;
+  final String nome;
+  final String telefone;
+
+  const TutorExtra({required this.tutorId, required this.nome, this.telefone = ''});
+}
+
 class PetInfo {
   final String petId;
   final String tutorId;
@@ -36,6 +45,7 @@ class PetInfo {
   final String obs; // ex.: alergia alimentar
   final String telefoneTutor;
   final String sistemapetId;
+  final List<TutorExtra> outrosTutores;
 
   PetInfo({
     required this.petId,
@@ -54,6 +64,7 @@ class PetInfo {
     this.obs = '',
     this.telefoneTutor = '',
     this.sistemapetId = '',
+    this.outrosTutores = const [],
   });
 
   /// Caminho completo do documento — identifica o pet de forma única.
@@ -67,8 +78,33 @@ class PetInfo {
   /// Texto do plano para exibir ("Plano Creche 2x Semana + Reposição Creche").
   String get planoTexto => planos.isNotEmpty ? planos.join(' + ') : plano;
 
+  /// "Mariela Monticelli e Gilberto Martin" quando o pet tem mais de um tutor.
+  String get tutoresTexto {
+    final nomes = [nomeTutor, ...outrosTutores.map((t) => t.nome)]
+        .where((n) => n.isNotEmpty)
+        .toList();
+    if (nomes.length <= 1) return nomes.join();
+    return '${nomes.sublist(0, nomes.length - 1).join(', ')} e ${nomes.last}';
+  }
+
+  /// Telefones de todos os tutores, na mesma ordem dos nomes.
+  List<String> get telefones => [telefoneTutor, ...outrosTutores.map((t) => t.telefone)]
+      .where((t) => t.isNotEmpty)
+      .toList();
+
+  bool pertenceA(String idTutor) =>
+      tutorId == idTutor || outrosTutores.any((t) => t.tutorId == idTutor);
+
   String get nomeNormalizado => normalizar(nomePet);
-  String get tutorNormalizado => normalizar(nomeTutor);
+
+  /// Todos os tutores juntos — serve para a busca por texto.
+  String get tutorNormalizado => normalizar(tutoresTexto);
+
+  /// Cada tutor normalizado — serve para o desempate por voz.
+  List<String> get tutoresNormalizados => [
+        normalizar(nomeTutor),
+        ...outrosTutores.map((t) => normalizar(t.nome)),
+      ].where((t) => t.isNotEmpty).toList();
 }
 
 class PetService {
@@ -99,6 +135,24 @@ class PetService {
       if (tutor == null) continue;
 
       final d = p.data();
+      // Pet que era o mesmo cachorro de outro cadastro (casal): já aparece
+      // no registro principal, como outro tutor.
+      if ((d['mesclado_em'] ?? '').toString().isNotEmpty) continue;
+
+      final outros = <TutorExtra>[];
+      if (d['outros_tutores'] is List) {
+        for (final o in d['outros_tutores'] as List) {
+          if (o is! Map) continue;
+          final id = (o['tutorId'] ?? '').toString();
+          final t = tutoresPorId[id];
+          outros.add(TutorExtra(
+            tutorId: id,
+            nome: (t?['nome'] ?? o['nome'] ?? '').toString(),
+            telefone: (t?['telefone'] ?? o['telefone'] ?? '').toString(),
+          ));
+        }
+      }
+
       final pet = PetInfo(
         petId: p.id,
         tutorId: tutorRef.id,
@@ -118,10 +172,13 @@ class PetService {
         obs: (d['obs'] ?? '').toString(),
         telefoneTutor: (tutor['telefone'] ?? '').toString(),
         sistemapetId: (d['sistemapet_id'] ?? '').toString(),
+        outrosTutores: outros,
       );
       pets.add(pet);
       if (pet.ativo == kAtivo) {
-        nomesPetsPorTutor.putIfAbsent(pet.tutorId, () => []).add(pet.nomePet);
+        for (final id in [pet.tutorId, ...outros.map((o) => o.tutorId)]) {
+          nomesPetsPorTutor.putIfAbsent(id, () => []).add(pet.nomePet);
+        }
       }
     }
 

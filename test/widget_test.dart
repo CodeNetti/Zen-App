@@ -94,4 +94,37 @@ void main() {
     expect(refeicoesDoPet('3'), [kRefeicaoAlmoco, kRefeicaoJanta]);
     expect(refeicoesDoPet('4'), isEmpty);
   });
+
+  group('pet com mais de um tutor (casal)', () {
+    final carmel = PetInfo(
+      petId: 'c1',
+      tutorId: 'rodrigo',
+      nomePet: 'Carmel',
+      nomeTutor: 'Rodrigo Feijo',
+      foto: '',
+      plano: '',
+      alimentacao: '3',
+      ativo: kAtivo,
+      tutorAtivo: kAtivo,
+      outrosTutores: const [
+        TutorExtra(tutorId: 'ana', nome: 'Ana Melges', telefone: '(11) 9999-0000'),
+      ],
+    );
+    final outraCarmel = _pet('Carmel', 'Paula Souza', tutorId: 'paula');
+
+    test('mostra os dois tutores e pertence aos dois', () {
+      expect(carmel.tutoresTexto, 'Rodrigo Feijo e Ana Melges');
+      expect(carmel.pertenceA('ana'), isTrue);
+      expect(carmel.pertenceA('rodrigo'), isTrue);
+      expect(carmel.pertenceA('paula'), isFalse);
+      expect(carmel.telefones, ['(11) 9999-0000']);
+    });
+
+    test('voz desempata pelo nome de qualquer um dos tutores', () {
+      final lista = [carmel, outraCarmel];
+      expect(interpretarComando('Carmel da Ana chegou', lista).pet, carmel);
+      expect(interpretarComando('Carmel do Rodrigo chegou', lista).pet, carmel);
+      expect(interpretarComando('Carmel da Paula chegou', lista).pet, outraCarmel);
+    });
+  });
 }

@@ -11,6 +11,16 @@ const kAzul = Color(0xFF5B8DEF);
 const kVermelho = Color(0xFFEF5B5B);
 const kBg = Color(0xFFF5F5F6);
 
+// Cores com contraste para TEXTO e ícones sobre branco (WCAG AA, ≥ 4,5:1).
+// kGreen/kOrange/kAzul continuam para fundos de botões e destaques grandes.
+const kTexto = Color(0xFF1C2B1F); // 15,6:1
+const kTextoSec = Color(0xFF4B5A4E); // 7,3:1
+const kVerdeTexto = Color(0xFF0E7A3C); // 5,4:1
+const kLaranjaTexto = Color(0xFFB4500F); // 5,1:1
+const kAzulTexto = Color(0xFF2F5DC2); // 6,1:1
+const kVerdeClaro = Color(0xFFCFE3D2); // texto secundário sobre kVerdeEscuro (5,6:1)
+const kBorda = Color(0xFFCAD5CC);
+
 // ─────────────────────────────────────────
 // Coleções do Firestore
 // ─────────────────────────────────────────
