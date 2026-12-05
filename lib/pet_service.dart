@@ -78,7 +78,7 @@ class PetInfo {
   /// Texto do plano para exibir ("Plano Creche 2x Semana + Reposição Creche").
   String get planoTexto => planos.isNotEmpty ? planos.join(' + ') : plano;
 
-  /// "Mariela Monticelli e Gilberto Martin" quando o pet tem mais de um tutor.
+  /// "Ana Souza e Rodrigo Lima" quando o pet tem mais de um tutor.
   String get tutoresTexto {
     final nomes = [nomeTutor, ...outrosTutores.map((t) => t.nome)]
         .where((n) => n.isNotEmpty)

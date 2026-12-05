@@ -61,3 +61,8 @@ tools/importar_sistemapet/chave-servico.json
 
 # Chaves locais — NUNCA versionar
 Key/
+
+# Fotos originais dos pets (vão para o Cloudinary, não para o Git)
+FOTOS/
+# Vínculos pasta → pet (têm nomes de tutores; ficam só no computador)
+tools/importar_sistemapet/fotos_vinculos.json

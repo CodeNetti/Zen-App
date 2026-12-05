@@ -70,6 +70,23 @@ npm run gravar              # grava (pede confirmação)
 - **Mesmo cachorro cadastrado duas vezes** (ex.: um casal, cada um com o pet no seu nome): liste os códigos (CdAnimal) em `tools/importar_sistemapet/mesmo_pet.json`. O primeiro código vira o registro do app e mostra os dois tutores ("Ana e Rodrigo"). Os outros ficam ocultos. O relatório **sugere** novos casos: mesmo nome com mesmo tutor, mesmo endereço, mesmo telefone ou mesma raça e nascimento.
 - O SistemaPet é a fonte dos **planos**. Pets com plano aparecem na chamada do dia; os demais entram pela busca ou pelo microfone.
 
+## Fotos dos pets
+
+As fotos ficam no **Cloudinary**, e o cadastro do pet guarda só o link em `foto`. Para enviar várias de uma vez:
+
+1. Coloque uma pasta por pet dentro de `FOTOS/`, na raiz do projeto, com o nome no formato `PET RAÇA - TUTOR` (ex.: `AMORA BORDECOLI - QUELI`). A pasta `FOTOS/` está no `.gitignore`.
+2. Na pasta do importador:
+
+```bash
+cd tools/importar_sistemapet
+node fotos.js            # relatório de quem é quem (não grava)
+node fotos.js --gravar   # reduz para no máximo 800px, envia e grava o link
+```
+
+O script casa cada pasta com um pet pelo nome, pela raça e pelo tutor. O que ele não conseguir decidir aparece como dúvida: resolva em `fotos_vinculos.json` (`"NOME DA PASTA": "id do pet"` ou `"ignorar"`). Também dá para usar outra pasta com `--pasta <caminho>`.
+
+As fotos originais da primeira carga estão em `DocumentosCasaPetZen_FOTOS`.
+
 ## Desenvolvimento
 
 ```bash

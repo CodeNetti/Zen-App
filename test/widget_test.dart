@@ -100,20 +100,20 @@ void main() {
       petId: 'c1',
       tutorId: 'rodrigo',
       nomePet: 'Carmel',
-      nomeTutor: 'Rodrigo Feijo',
+      nomeTutor: 'Rodrigo Teste',
       foto: '',
       plano: '',
       alimentacao: '3',
       ativo: kAtivo,
       tutorAtivo: kAtivo,
       outrosTutores: const [
-        TutorExtra(tutorId: 'ana', nome: 'Ana Melges', telefone: '(11) 9999-0000'),
+        TutorExtra(tutorId: 'ana', nome: 'Ana Exemplo', telefone: '(11) 9999-0000'),
       ],
     );
     final outraCarmel = _pet('Carmel', 'Paula Souza', tutorId: 'paula');
 
     test('mostra os dois tutores e pertence aos dois', () {
-      expect(carmel.tutoresTexto, 'Rodrigo Feijo e Ana Melges');
+      expect(carmel.tutoresTexto, 'Rodrigo Teste e Ana Exemplo');
       expect(carmel.pertenceA('ana'), isTrue);
       expect(carmel.pertenceA('rodrigo'), isTrue);
       expect(carmel.pertenceA('paula'), isFalse);
