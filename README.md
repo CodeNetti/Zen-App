@@ -87,6 +87,22 @@ O script casa cada pasta com um pet pelo nome, pela raça e pelo tutor. O que el
 
 As fotos originais da primeira carga estão em `DocumentosCasaPetZen_FOTOS`.
 
+Pelo app, o admin troca a foto de um pet em **Pets e Tutores → pet → Trocar foto** (câmera ou galeria). A foto é reduzida no celular e o link é gravado na hora. O importador nunca sobrescreve `foto`.
+
+## Gerar os instaláveis (Android e iPhone)
+
+O GitHub Actions compila os dois na nuvem, num Mac, sem precisar de Mac em casa (`.github/workflows/build.yml`). Ao enviar uma tag de versão, ele publica os arquivos em **Releases**:
+
+```bash
+# suba a versão em pubspec.yaml (ex.: 1.1.0+2) e depois:
+git tag v1.1.0
+git push origin v1.1.0
+```
+
+- **Android:** baixe o `.apk` no celular e instale. É preciso permitir "instalar apps desconhecidos".
+- **iPhone:** o `.ipa` sai sem assinatura. Instale pelo **Sideloadly** no Windows, com o iPhone no cabo e um Apple ID. Com um Apple ID grátis, o app vale 7 dias e precisa ser reinstalado depois. Também é preciso ativar o Modo Desenvolvedor no iPhone. Com a conta Apple Developer (US$ 99/ano), o caminho é o TestFlight.
+- O iPhone não roda build de debug sem um Mac conectado, por isso os instaláveis são de release.
+
 ## Desenvolvimento
 
 ```bash

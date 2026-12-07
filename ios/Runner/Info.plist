@@ -10,6 +10,8 @@
 	<string>Casapetzen</string>
 	<key>NSPhotoLibraryUsageDescription</key>
     <string>Precisamos acessar sua galeria para a foto do pet.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>A câmera é usada para tirar a foto do pet e atualizar o cadastro.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>O microfone é usado para registrar a chamada por voz (ex.: "Ragnar chegou").</string>
 	<key>NSSpeechRecognitionUsageDescription</key>

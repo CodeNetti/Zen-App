@@ -263,4 +263,17 @@ class PetService {
       'Ativo': ativo,
     });
   }
+
+  /// Foto trocada pelo app (câmera/galeria). O importador do SistemaPet
+  /// nunca sobrescreve `foto`, então ela fica valendo.
+  Future<void> atualizarFoto({
+    required String petPath,
+    required String fotoUrl,
+  }) async {
+    await _db.doc(petPath).update({
+      'foto': fotoUrl,
+      'foto_origem': 'app',
+      'foto_atualizadaEm': FieldValue.serverTimestamp(),
+    });
+  }
 }

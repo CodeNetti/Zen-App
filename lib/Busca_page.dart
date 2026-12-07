@@ -1,5 +1,8 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'chamada_service.dart';
+import 'cloudinary_service.dart';
 import 'constantes.dart';
 import 'pet_service.dart';
 
@@ -252,10 +255,14 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
   bool _salvando = false;
   bool _alterou = false;
   late Future<List<Estadia>> _historico;
+  late String _foto;
+  File? _fotoLocal; // prévia enquanto envia
+  bool _enviandoFoto = false;
 
   @override
   void initState() {
     super.initState();
+    _foto = widget.pet.foto;
     _plano = widget.pet.plano;
     _alimentacao = widget.pet.alimentacao;
     _ativo = widget.pet.ativo == kAtivo;
@@ -279,6 +286,119 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
     } finally {
       if (mounted) setState(() => _salvando = false);
     }
+  }
+
+  Future<void> _trocarFoto() async {
+    final origem = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.photo_camera_outlined, color: kTexto),
+            title: const Text('Tirar foto agora'),
+            onTap: () => Navigator.pop(ctx, ImageSource.camera),
+          ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined, color: kTexto),
+            title: const Text('Escolher da galeria'),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (origem == null || !mounted) return;
+
+    // Já reduz no aparelho: foto leve para carregar rápido nas listas.
+    final XFile? escolhida;
+    try {
+      escolhida = await ImagePicker().pickImage(
+          source: origem, maxWidth: 1080, maxHeight: 1080, imageQuality: 80);
+    } catch (e) {
+      if (mounted) mostrarSnack(context, 'Não foi possível abrir: $e', erro: true);
+      return;
+    }
+    if (escolhida == null || !mounted) return;
+
+    final arquivo = File(escolhida.path);
+    setState(() {
+      _fotoLocal = arquivo;
+      _enviandoFoto = true;
+    });
+    try {
+      final url = await CloudinaryService().uploadImagem(arquivo);
+      if (url == null) throw 'falha no envio da imagem';
+      await _service.atualizarFoto(petPath: widget.pet.path, fotoUrl: url);
+      _alterou = true;
+      if (!mounted) return;
+      setState(() => _foto = url);
+      mostrarSnack(context, 'Foto atualizada!');
+    } catch (e) {
+      if (mounted) mostrarSnack(context, 'Erro ao trocar a foto: $e', erro: true);
+    } finally {
+      if (mounted) {
+        setState(() {
+          _fotoLocal = null;
+          _enviandoFoto = false;
+        });
+      }
+    }
+  }
+
+  Widget _areaFoto() {
+    final Widget imagem;
+    if (_fotoLocal != null) {
+      imagem = Image.file(_fotoLocal!,
+          width: double.infinity, height: 200, fit: BoxFit.cover);
+    } else if (_foto.isNotEmpty) {
+      imagem = Image.network(_foto,
+          width: double.infinity,
+          height: 200,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => const _FotoPlaceholderGrande());
+    } else {
+      imagem = const _FotoPlaceholderGrande();
+    }
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(16),
+      child: Stack(children: [
+        imagem,
+        if (_enviandoFoto)
+          Positioned.fill(
+            child: Container(
+              color: Colors.black45,
+              alignment: Alignment.center,
+              child: const Column(mainAxisSize: MainAxisSize.min, children: [
+                CircularProgressIndicator(color: Colors.white),
+                SizedBox(height: 10),
+                Text('Enviando foto...',
+                    style: TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w600)),
+              ]),
+            ),
+          ),
+        Positioned(
+          right: 12,
+          bottom: 12,
+          child: FilledButton.icon(
+            onPressed: _enviandoFoto ? null : _trocarFoto,
+            style: FilledButton.styleFrom(
+              backgroundColor: kVerdeEscuro,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            icon: const Icon(Icons.photo_camera_outlined, size: 20),
+            label: Text(_foto.isEmpty ? 'Adicionar foto' : 'Trocar foto'),
+          ),
+        ),
+      ]),
+    );
   }
 
   @override
@@ -305,18 +425,8 @@ class _PetDetalhePageState extends State<PetDetalhePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Foto
-              ClipRRect(
-                borderRadius: BorderRadius.circular(16),
-                child: r.foto.isNotEmpty
-                    ? Image.network(r.foto,
-                        width: double.infinity,
-                        height: 200,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            const _FotoPlaceholderGrande())
-                    : const _FotoPlaceholderGrande(),
-              ),
+              // Foto (toque em "Trocar foto" → câmera ou galeria)
+              _areaFoto(),
 
               const SizedBox(height: 20),
 

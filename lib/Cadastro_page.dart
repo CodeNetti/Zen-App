@@ -1,38 +1,9 @@
 import 'dart:io';
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:http/http.dart' as http;
+import 'cloudinary_service.dart';
 import 'constantes.dart';
 import 'pet_service.dart';
-
-// ─────────────────────────────────────────
-// Serviço — Cloudinary
-// ─────────────────────────────────────────
-
-class CloudinaryService {
-  static const _cloudName = 'da0v9stin';
-  static const _uploadPreset = 'casapetzen-app';
-  static const _url =
-      'https://api.cloudinary.com/v1_1/$_cloudName/image/upload';
-
-  Future<String?> uploadImagem(File imagem) async {
-    try {
-      final request = http.MultipartRequest('POST', Uri.parse(_url));
-      request.fields['upload_preset'] = _uploadPreset;
-      request.files.add(await http.MultipartFile.fromPath('file', imagem.path));
-      final response = await request.send();
-      final body = await response.stream.bytesToString();
-      final json = jsonDecode(body);
-      if (response.statusCode == 200) return json['secure_url'] as String;
-      debugPrint('Cloudinary erro: ${json['error']?['message']}');
-      return null;
-    } catch (e) {
-      debugPrint('Erro no upload: $e');
-      return null;
-    }
-  }
-}
 
 // ─────────────────────────────────────────
 // CadastroPage

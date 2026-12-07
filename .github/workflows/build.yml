@@ -1,0 +1,76 @@
+# Gera os instaláveis do app na nuvem (não precisa de Mac).
+#  • Android: APK de release (assinado com a chave de debug — serve para instalar direto, não para a Play Store).
+#  • iOS: IPA sem assinatura — instale com o Sideloadly (Apple ID grátis, vale 7 dias)
+#         ou troque por TestFlight quando houver conta Apple Developer.
+# Dispara ao enviar uma tag de versão (ex.: git tag v1.1.0 && git push origin v1.1.0)
+# ou manualmente em Actions → "Build Android e iOS" → Run workflow.
+name: Build Android e iOS
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: '3.44.0'
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter test
+      - run: flutter build apk --release
+      - run: mv build/app/outputs/flutter-apk/app-release.apk CasaPetZen-${{ github.ref_name }}.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: CasaPetZen-*.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
+      - name: Empacotar IPA
+        run: |
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "CasaPetZen-${{ github.ref_name }}-sem-assinatura.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: CasaPetZen-*.ipa
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [android, ios]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: true
+          files: |
+            CasaPetZen-*.apk
+            CasaPetZen-*.ipa
